@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم GOLD TV</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary-color: #D4AF37;
+            --background-color: #121212;
+            --surface-color: #1E1E1E;
+            --text-color: #FFFFFF;
+            --success-color: #28a745;
+            --error-color: #dc3545;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .admin-panel {
+            background-color: var(--surface-color);
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        .admin-panel h1 {
+            color: var(--primary-color);
+            margin-bottom: 30px;
+            font-weight: 700;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .action-btn {
+            background-color: var(--primary-color);
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            padding: 15px 25px;
+            font-size: 1.1rem;
+            font-family: 'Cairo', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+        .action-btn:hover {
+            background-color: #e6c565;
+            transform: translateY(-3px);
+        }
+
+        /* --- Modal Styles (Pop-up) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background-color: var(--surface-color);
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 450px;
+            position: relative;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        .modal-overlay.show .modal-content {
+            transform: scale(1);
+        }
+        
+        .modal-content h2 { color: var(--primary-color); margin-bottom: 25px; }
+
+        .modal-content .form-group { margin-bottom: 20px; text-align: right; }
+        .modal-content label { display: block; margin-bottom: 8px; font-weight: 600; }
+        .modal-content input, .modal-content textarea {
+            width: 100%;
+            padding: 12px;
+            background-color: #333;
+            border: 1px solid #555;
+            border-radius: 8px;
+            color: var(--text-color);
+            font-family: 'Cairo', sans-serif;
+        }
+        .modal-content input:focus, .modal-content textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+        .modal-content textarea { resize: vertical; min-height: 80px; }
+
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 2rem;
+            cursor: pointer;
+        }
+        
+        #status-message {
+            margin-top: 20px;
+            font-weight: 600;
+            height: 20px; /* Reserve space */
+        }
+        .status-success { color: var(--success-color); }
+        .status-error { color: var(--error-color); }
+    </style>
+</head>
+<body>
+
+    <div class="admin-panel">
+        <h1>لوحة تحكم GOLD TV</h1>
+        <div class="action-buttons">
+            <button class="action-btn" id="add-channel-btn"><i class="fa-solid fa-plus"></i> إضافة قناة</button>
+            <button class="action-btn" id="send-notification-btn"><i class="fa-solid fa-bell"></i> إرسال إشعار</button>
+        </div>
+        <p id="status-message"></p>
+    </div>
+
+    <!-- Add Channel Modal -->
+    <div class="modal-overlay" id="add-channel-modal">
+        <div class="modal-content">
+            <button class="close-modal">&times;</button>
+            <h2>إضافة قناة جديدة</h2>
+            <form>
+                <div class="form-group">
+                    <label for="channel-logo">رابط صورة القناة</label>
+                    <input type="url" id="channel-logo" placeholder="https://example.com/logo.png" required>
+                </div>
+                <div class="form-group">
+                    <label for="channel-name">اسم القناة</label>
+                    <input type="text" id="channel-name" placeholder="BEIN Sports 1" required>
+                </div>
+                <div class="form-group">
+                    <label for="channel-stream">كود السيرفر (رابط البث)</label>
+                    <input type="url" id="channel-stream" placeholder="https://example.com/stream.m3u8" required>
+                </div>
+                <button type="submit" class="action-btn" id="confirm-add-channel">تأكيد الإضافة</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Send Notification Modal -->
+    <div class="modal-overlay" id="send-notification-modal">
+        <div class="modal-content">
+            <button class="close-modal">&times;</button>
+            <h2>إرسال إشعار جديد</h2>
+            <form>
+                <div class="form-group">
+                    <label for="notification-title">عنوان الإشعار</label>
+                    <input type="text" id="notification-title" placeholder="مباراة هامة اليوم!" required>
+                </div>
+                <div class="form-group">
+                    <label for="notification-message">محتوى الإشعار</label>
+                    <textarea id="notification-message" placeholder="لا تفوت مشاهدة مباراة برشلونة وريال مدريد الساعة 9 مساءً." required></textarea>
+                </div>
+                <button type="submit" class="action-btn" id="confirm-send-notification">إرسال</button>
+            </form>
+        </div>
+    </div>
+
+
+    <script type="module">
+        // استيراد الدوال اللازمة من SDK
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
+        import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore.js";
+
+        // تهيئة Firebase الخاصة بك
+        const firebaseConfig = {
+            apiKey: "AIzaSyBn3Rrxnn73QH-V1odmOsbyxO3iKAm3GWk",
+            authDomain: "gold-tv-84ab5.firebaseapp.com",
+            projectId: "gold-tv-84ab5",
+            storageBucket: "gold-tv-84ab5.firebasestorage.app",
+            messagingSenderId: "6037301607",
+            appId: "1:6037301607:web:61065c837e61e4a56527c2",
+            measurementId: "G-1VTRCWSBL7"
+        };
+        
+        // تهيئة تطبيق Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // --- DOM Elements ---
+        const statusMessage = document.getElementById('status-message');
+        
+        // Modals
+        const addChannelModal = document.getElementById('add-channel-modal');
+        const sendNotificationModal = document.getElementById('send-notification-modal');
+        
+        // Buttons
+        const addChannelBtn = document.getElementById('add-channel-btn');
+        const sendNotificationBtn = document.getElementById('send-notification-btn');
+        const confirmAddChannelBtn = document.getElementById('confirm-add-channel');
+        const confirmSendNotificationBtn = document.getElementById('confirm-send-notification');
+        const closeButtons = document.querySelectorAll('.close-modal');
+
+        // Form Inputs
+        const channelLogoInput = document.getElementById('channel-logo');
+        const channelNameInput = document.getElementById('channel-name');
+        const channelStreamInput = document.getElementById('channel-stream');
+        const notificationTitleInput = document.getElementById('notification-title');
+        const notificationMessageInput = document.getElementById('notification-message');
+
+
+        // --- Modal Logic ---
+        function openModal(modal) { modal.classList.add('show'); }
+        function closeModal(modal) { modal.classList.remove('show'); }
+
+        addChannelBtn.addEventListener('click', () => openModal(addChannelModal));
+        sendNotificationBtn.addEventListener('click', () => openModal(sendNotificationModal));
+        closeButtons.forEach(btn => btn.addEventListener('click', () => {
+            closeModal(addChannelModal);
+            closeModal(sendNotificationModal);
+        }));
+
+
+        // --- Firebase Logic ---
+
+        // Add Channel
+        confirmAddChannelBtn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            const name = channelNameInput.value.trim();
+            const logo = channelLogoInput.value.trim();
+            const streamUrl = channelStreamInput.value.trim();
+
+            if (!name || !logo || !streamUrl) {
+                alert('الرجاء ملء جميع الحقول.');
+                return;
+            }
+
+            try {
+                await addDoc(collection(db, "channels"), { name, logo, streamUrl });
+                statusMessage.textContent = 'تمت إضافة القناة بنجاح!';
+                statusMessage.className = 'status-success';
+                
+                // Clear inputs and close modal
+                channelNameInput.value = ''; channelLogoInput.value = ''; channelStreamInput.value = '';
+                setTimeout(() => {
+                    closeModal(addChannelModal);
+                    statusMessage.textContent = '';
+                }, 2000);
+
+            } catch (error) {
+                statusMessage.textContent = 'حدث خطأ أثناء الإضافة.';
+                statusMessage.className = 'status-error';
+                console.error("Error adding channel: ", error);
+            }
+        });
+
+        // Send Notification
+        confirmSendNotificationBtn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            const title = notificationTitleInput.value.trim();
+            const message = notificationMessageInput.value.trim();
+
+            if (!title || !message) {
+                alert('الرجاء ملء جميع الحقول.');
+                return;
+            }
+
+            try {
+                await addDoc(collection(db, "notifications"), { title, message });
+                statusMessage.textContent = 'تم إرسال الإشعار بنجاح!';
+                statusMessage.className = 'status-success';
+
+                // Clear inputs and close modal
+                notificationTitleInput.value = ''; notificationMessageInput.value = '';
+                setTimeout(() => {
+                    closeModal(sendNotificationModal);
+                    statusMessage.textContent = '';
+                }, 2000);
+
+            } catch (error) {
+                statusMessage.textContent = 'حدث خطأ أثناء الإرسال.';
+                statusMessage.className = 'status-error';
+                console.error("Error sending notification: ", error);
+            }
+        });
+
+    </script>
+</body>
+</html>```
